@@ -167,6 +167,10 @@ def run_app() -> None:
         available_cmds = [
             cmd.name for cmd in app.registered_commands if cmd.name is not None
         ]
+        if command_used in available_cmds:
+            # the command exists; the exit code 2 is a usage error that
+            # typer already reported (e.g. an invalid argument value)
+            raise e
         suggestion = suggest_command(command_used, available_cmds)
 
         typer.secho(
