@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shlex
 import subprocess  # nosec B404 - subprocess is required for task execution
 
 from datetime import datetime
@@ -38,23 +37,6 @@ def init_globals(config_file: str, history_path: Path) -> None:
     """
     Config.config_file = config_file
     Config.job_history_path = history_path
-
-
-def _sanitize_command(cmd_list: list[str]) -> list[str]:
-    """
-    Sanitize command arguments to prevent command injection.
-
-    Parameters
-    ----------
-    cmd_list : list of str
-        List of command arguments.
-
-    Returns
-    -------
-    list of str
-        Sanitized list of command arguments.
-    """
-    return [shlex.quote(str(arg)) for arg in cmd_list]
 
 
 def log_execution(
@@ -172,11 +154,10 @@ def run_makim_task(
                     cmd.append(f'--{safe_key}')
             else:
                 cmd.extend([f'--{safe_key}', str(value)])
-    safe_cmd = _sanitize_command(cmd)
 
     try:
         result = subprocess.run(
-            safe_cmd,
+            cmd,
             capture_output=True,
             text=True,
             check=True,
