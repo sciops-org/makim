@@ -1119,10 +1119,6 @@ class Makim:
 
         file_stream = open(log_path, 'a')
 
-        # Create default streams
-        stdout_stream = sys.stdout
-        stderr_stream = sys.stderr
-
         def create_formatted_stream(level: LogLevel) -> FormattedLogStream:
             return FormattedLogStream(
                 file_stream,
@@ -1132,24 +1128,30 @@ class Makim:
                 self.file,
             )
 
+        stdout_stream: TextIO = sys.stdout
+        stderr_stream: TextIO = sys.stderr
+
         # Configure output stream based on log level
         if log_level in (LogLevel.OUT, LogLevel.BOTH):
-            if log_format:
-                stdout_stream = create_formatted_stream(LogLevel.OUT)
-            else:
-                stdout_stream = file_stream
+            stdout_log_stream = cast(
+                TextIO,
+                create_formatted_stream(LogLevel.OUT)
+                if log_format
+                else file_stream,
+            )
+            stdout_stream = cast(TextIO, Tee(sys.stdout, stdout_log_stream))
 
         # Configure error stream based on log level
         if log_level in (LogLevel.ERR, LogLevel.BOTH):
-            if log_format:
-                stderr_stream = create_formatted_stream(LogLevel.ERR)
-            else:
-                stderr_stream = file_stream
+            stderr_log_stream = cast(
+                TextIO,
+                create_formatted_stream(LogLevel.ERR)
+                if log_format
+                else file_stream,
+            )
+            stderr_stream = cast(TextIO, Tee(sys.stderr, stderr_log_stream))
 
-        return (
-            cast(TextIO, Tee(sys.stdout, stdout_stream)),
-            cast(TextIO, Tee(sys.stderr, stderr_stream)),
-        )
+        return stdout_stream, stderr_stream
 
     async def _run_with_retry(self, args: dict[str, Any]) -> bool:
         """Run a command with retry logic."""
