@@ -35,3 +35,38 @@ def test_success(task, args):
     )
 
     m.run(args)
+
+
+def test_hook_args_with_vars(tmp_path):
+    """Test if the arguments of a hook can use variables."""
+    output = tmp_path / 'output.txt'
+    makim_file = tmp_path / '.makim.yaml'
+    makim_file.write_text(
+        f"""
+vars:
+  target: staging
+groups:
+  tests:
+    tasks:
+      notify:
+        help: Write the target to a file
+        args:
+          target:
+            help: Name of the target
+            type: string
+        run: echo "${{{{ args.target }}}}" > {output}
+      deploy:
+        help: Call the hook with a variable
+        hooks:
+          pre-run:
+            - task: tests.notify
+              args:
+                target: ${{{{ vars.target }}}}
+        run: echo "done"
+"""
+    )
+
+    m = makim.Makim()
+    m.load(file=str(makim_file))
+    assert m.run({'task': 'tests.deploy', 'file': str(makim_file)})
+    assert output.read_text().strip() == 'staging'

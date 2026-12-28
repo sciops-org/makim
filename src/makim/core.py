@@ -877,6 +877,7 @@ class Makim:
                     makim_hook,
                     original_args_clean,
                     args_hook_original,
+                    variables,
                 )
 
                 hook_success = self._execute_hook(
@@ -928,6 +929,7 @@ class Makim:
         makim_hook: Any,
         original_args_clean: dict[str, Any],
         args_hook_original: dict[str, Any],
+        variables: dict[str, Any],
     ) -> dict[str, Any]:
         """Prepare arguments for a hook task."""
         args_hook = {}
@@ -936,7 +938,9 @@ class Makim:
             unescaped_value = str(arg_value)
             args_hook[f'--{arg_name}'] = yaml.safe_load(
                 TEMPLATE.from_string(unescaped_value).render(
-                    args=original_args_clean, env=makim_hook.env_scoped
+                    args=original_args_clean,
+                    env=makim_hook.env_scoped,
+                    vars=variables,
                 )
             )
 
