@@ -406,11 +406,7 @@ class Makim:
                 for arg_name, arg_value in self.args.items():
                     args_clean[
                         arg_name.replace('--', '', 1).replace('-', '_')
-                    ] = (
-                        arg_value.replace('--', '', 1)
-                        if isinstance(arg_value, str)
-                        else arg_value
-                    )
+                    ] = arg_value
 
             _, variables = self._load_scoped_data('task')
             result = TEMPLATE.from_string(str(conditional)).render(
@@ -838,10 +834,7 @@ class Makim:
         original_args_clean = {}
         for arg_name, arg_value in args.items():
             clean_name = arg_name.replace('--', '', 1).replace('-', '_')
-            clean_value = arg_value
-            if isinstance(arg_value, str):
-                clean_value = arg_value.replace('--', '', 1)
-            original_args_clean[clean_name] = clean_value
+            original_args_clean[clean_name] = arg_value
         return original_args_clean
 
     def _process_hooks(
