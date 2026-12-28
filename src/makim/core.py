@@ -27,7 +27,7 @@ from typing_extensions import TypeAlias
 from xh import xh
 
 from makim.console import get_terminal_size
-from makim.logs import MakimError, MakimLogs
+from makim.logs import MakimError, MakimException, MakimLogs
 from makim.scheduler import MakimScheduler
 from makim.task_logging import FormattedLogStream, LogLevel, Tee
 from makim.utils import kebab_to_camel
@@ -280,16 +280,25 @@ class Makim:
 
             MakimLogs.print_info(stdout.read().decode('utf-8'))
 
+            # writing to stderr is not an error, only the exit code counts
             error = stderr.read().decode('utf-8')
             if error:
+                MakimLogs.print_warning(error)
+
+            returncode = stdout.channel.recv_exit_status()
+            if returncode != 0:
                 MakimLogs.raise_error(
-                    error,
+                    f'Remote command exited with code {returncode}',
                     MakimError.SSH_EXECUTION_ERROR,
+                    returncode,
                     exit_on_error=exit_on_error,
                 )
                 return False
 
             return True
+        except MakimException:
+            # already reported
+            raise
         except paramiko.AuthenticationException:
             MakimLogs.raise_error(
                 f'Authentication failed for host {host_config["host"]}',
