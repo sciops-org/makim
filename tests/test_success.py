@@ -35,3 +35,39 @@ def test_success(task, args):
     )
 
     m.run(args)
+
+
+def test_args_keep_double_dash(tmp_path):
+    """The value of an argument reaches hooks and conditions unchanged."""
+    output = tmp_path / 'output.txt'
+    makim_file = tmp_path / '.makim.yaml'
+    makim_file.write_text(f"""
+groups:
+  notes:
+    tasks:
+      write:
+        help: Write a note
+        args:
+          text:
+            help: The note
+            type: string
+        run: echo "${{{{ args.text }}}}" >> {output}
+      send:
+        help: Send a note
+        args:
+          text:
+            help: The note
+            type: string
+        if: ${{{{ args.text == "a--b" }}}}
+        hooks:
+          pre-run:
+            - task: notes.write
+              args:
+                text: ${{{{ args.text }}}}
+        run: echo "sent" >> {output}
+""")
+    m = makim.Makim()
+    m.load(file=str(makim_file))
+    m.run({'task': 'notes.send', '--text': 'a--b', 'file': str(makim_file)})
+
+    assert output.read_text() == 'a--b\nsent\n'
