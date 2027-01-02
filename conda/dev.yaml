@@ -6,6 +6,9 @@ dependencies:
   - bash
   - python
   - poetry >=1.5
+  # keep in sync with poetry.lock: poetry breaks when `poetry install` replaces
+  # the virtualenv it is running on
+  - virtualenv ==21.1.0
   - nodejs
   - perl
   - r-base
